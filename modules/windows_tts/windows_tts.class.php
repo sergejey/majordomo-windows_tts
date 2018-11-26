@@ -234,7 +234,7 @@ class windows_tts extends module {
         unsubscribeFromEvent($this->name, 'SAY');
         unsubscribeFromEvent($this->name, 'SAYTO');
         unsubscribeFromEvent($this->name, 'ASK');
-        parent::uninstall();
+        //parent::uninstall();
     }
 /*
 *
