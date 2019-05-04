@@ -155,59 +155,42 @@ class windows_tts extends module {
       $this->admin($out);
    }
 
-   /**
+/**
     * Summary of processSubscription
     * @param mixed $event Event
     * @param mixed $details Event detail
     */
-   function processSubscription($event, &$details) {
-      $this->getConfig();
+    function processSubscription($event, &$details) {
+        $this->getConfig();
+        $level = (int)$details['level'];
+        if (IsWindowsOS() and $level >= (int)getGlobal('minMsgLevel')) {
+            if ($event == 'SAY' || $event == 'SAYTO' || $event == 'ASK' || $event == 'SAYREPLY') {
+                $message = $details['message'];
+                $destination = $details['destination'];
+                $mmd5 = md5($message);
+                $cached_filename = ROOT.'cms/cached/voice/sapi_'.$mmd5.'.mp3';
+                $on_complete="if (file_exists('$cached_filename')) {
+                                processSubscriptionsSafe('SAY_CACHED_READY', array(
+                                    'level' => $level,
+                                    'tts_engine' => 'windows_tts',
+                                    'filename' => '$cached_filename',
+                                    'destination' => '$destination',
+                                    'event' => '$event',
+                                    'message' => '$message',
+                                ));
+                            }";
 
-      //DebMes('processing '.$event.': '.json_encode($details),'windows_tts');
-
-      $level = (int)$details['level'];
-      $message = $details['message'];
-      $destination = $details['destination'];
-
-      $mmd5 = md5($message);
-      $cached_filename = ROOT.'cms/cached/voice/sapi_'.$mmd5.'.mp3';
-      
-      $on_complete="if (file_exists('$cached_filename')) {
-                            processSubscriptionsSafe('SAY_CACHED_READY', array(
-                                'level' => $level,
-                                'tts_engine' => 'windows_tts',
-                                'filename' => '$cached_filename',
-                                'destination' => '$destination',
-                                'event' => '$event',
-                                'message' => '$message',
-                            ));
-                        }";
-
-      if ($event == 'SAY' && !$this->config['DISABLED'] && (!$details['ignoreVoice'])) {
-         if ($level >= (int)getGlobal('minMsgLevel') && IsWindowsOS()) {
-            //safe_exec('cscript ' . DOC_ROOT . '/rc/sapi.js ' . $message, 1, $level);
-            if (file_exists($cached_filename)) {
-               //DebMes('playing '.$cached_filename,'windows_tts');
-               eval ($on_complete);
-               playSound($cached_filename, 1, $level);
-            } else {
-               $cmd = 'cscript ' . DOC_ROOT . '/rc/sapi.js /md5:' .$mmd5.' ' . $message;
-               //DebMes("Running: ".$cmd,'windows_tts');
-               safe_exec($cmd, 1, $level,$on_complete);
+                if (file_exists($cached_filename)) {
+                    eval ($on_complete);
+                    //playSound($cached_filename, 1, $level);
+                } else {
+                    $cmd = 'cscript ' . DOC_ROOT . '/rc/sapi.js /md5:' .$mmd5.' ' . $message;
+                    safe_exec($cmd, 1, $level,$on_complete);
+                }
+                $details['ignoreVoice'] = 1;
             }
-            $details['ignoreVoice'] = 1;
-         }
-      } elseif ($event == 'SAYTO' || $event == 'ASK') {
-         if (file_exists($cached_filename)) {
-            eval ($on_complete);
-         } else {
-            $cmd = 'cscript ' . DOC_ROOT . '/rc/sapi_cache_only.js /md5:' .$mmd5.' ' . $message;
-            //DebMes("Running: ".$cmd,'windows_tts');
-            safe_exec($cmd, 1, $level,$on_complete);
-         }
-      }
-   }
-
+        }
+    }
    /**
     * Module installation routine
     * @param mixed $data
