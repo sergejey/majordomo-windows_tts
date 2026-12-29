@@ -6,6 +6,31 @@
  * @copyright http://majordomo.smartliving.ru/ (c)
  * @version 0.1 (wizard, 13:03:10 [Mar 13, 2016])
  */
+if (!function_exists('windows_tts_text')) {
+    function windows_tts_text($key, $default = '')
+    {
+        static $loaded = false;
+        $requestedKey = $key;
+        if (!$loaded) {
+            $loaded = true;
+            if (defined('ROOT')) {
+                $lang = defined('SETTINGS_SITE_LANGUAGE') ? strtolower((string)SETTINGS_SITE_LANGUAGE) : '';
+                if ($lang == 'ua') {
+                    $lang = 'uk';
+                }
+                $prefix = ROOT . 'languages/windows_tts_';
+                if ($lang != '' && file_exists($prefix . $lang . '.php')) {
+                    include_once($prefix . $lang . '.php');
+                }
+                if (file_exists($prefix . 'default.php')) {
+                    include_once($prefix . 'default.php');
+                }
+            }
+        }
+        $name = 'LANG_' . $requestedKey;
+        return defined($name) ? constant($name) : $default;
+    }
+}
 class windows_tts extends module
 {
     /**
@@ -21,6 +46,16 @@ class windows_tts extends module
         $this->title           = "Windows TTS";
         $this->module_category = "<#LANG_SECTION_APPLICATIONS#>";
         $this->checkInstalled();
+    }
+
+    /**
+     * Localized module text with English fallback.
+     *
+     * @access public
+     */
+    function t($key, $default = '')
+    {
+        return windows_tts_text($key, $default);
     }
     
     /**
@@ -163,7 +198,7 @@ class windows_tts extends module
         
         if ($details['SOURCE']) {
             if (($event == 'SAY' OR $event == 'SAYTO' OR $event == 'SAYREPLY') AND !$this->config['DISABLED']) {
-                DebMes("Processing $event: " . json_encode($details, JSON_UNESCAPED_UNICODE), 'terminals');
+                DebMes(sprintf($this->t('WINDOWS_TTS_LOG_PROCESSING', 'Processing %s: %s'), $event, json_encode($details, JSON_UNESCAPED_UNICODE)), 'terminals');
                 $message                    = $details['MESSAGE'];
                 $level                      = $details['IMPORTANCE'];
                 $mmd5                       = md5($message);
